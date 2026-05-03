@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="NetPulse — Real-time network congestion detection, bottleneck attribution, and actionable recommendations.">
+    <title>NetPulse — Network Congestion Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <!-- ─── Animated Background ─── -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow--1"></div>
+    <div class="bg-glow bg-glow--2"></div>
+
+    <!-- ─── Header ─── -->
+    <header class="header" id="header">
+        <div class="header__brand">
+            <div class="header__logo">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" stroke="url(#logo-grad)" stroke-width="2.5"/>
+                    <circle cx="16" cy="16" r="6" fill="url(#logo-grad)" opacity="0.3"/>
+                    <circle cx="16" cy="16" r="3" fill="url(#logo-grad)"/>
+                    <path d="M16 2 L16 6 M16 26 L16 30 M2 16 L6 16 M26 16 L30 16" stroke="url(#logo-grad)" stroke-width="2" stroke-linecap="round"/>
+                    <defs>
+                        <linearGradient id="logo-grad" x1="0" y1="0" x2="32" y2="32">
+                            <stop offset="0%" stop-color="#06b6d4"/>
+                            <stop offset="100%" stop-color="#8b5cf6"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <div>
+                <h1 class="header__title">NetPulse</h1>
+                <p class="header__subtitle">Network Congestion Analyzer</p>
+            </div>
+        </div>
+        <div class="header__status" id="connectionStatus">
+            <span class="status-dot status-dot--ok"></span>
+            <span>System Ready</span>
+        </div>
+    </header>
+
+    <!-- ─── Main Content ─── -->
+    <main class="main">
+
+        <!-- Search Bar -->
+        <section class="search-section" id="searchSection">
+            <div class="search-bar">
+                <div class="search-bar__icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                    </svg>
+                </div>
+                <input
+                    type="text"
+                    id="targetInput"
+                    class="search-bar__input"
+                    placeholder="Enter target (e.g., google.com, 8.8.8.8)"
+                    autocomplete="off"
+                    spellcheck="false"
+                >
+                <button id="analyzeBtn" class="search-bar__btn" onclick="startAnalysis()">
+                    <span class="btn-text">Analyze</span>
+                    <svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+            <div class="search-bar__presets">
+                <span class="preset-label">Quick:</span>
+                <button class="preset-btn" onclick="setTarget('google.com')">Google</button>
+                <button class="preset-btn" onclick="setTarget('cloudflare.com')">Cloudflare</button>
+                <button class="preset-btn" onclick="setTarget('8.8.8.8')">DNS 8.8.8.8</button>
+                <button class="preset-btn" onclick="setTarget('1.1.1.1')">DNS 1.1.1.1</button>
+            </div>
+        </section>
+
+        <!-- Loading State -->
+        <section class="loading-section hidden" id="loadingSection">
+            <div class="loading-card">
+                <div class="pulse-ring">
+                    <div class="pulse-ring__core"></div>
+                </div>
+                <h2 class="loading-title">Analyzing Network Path</h2>
+                <p class="loading-subtitle" id="loadingText">Running traceroute to <span id="loadingTarget"></span>...</p>
+                <div class="loading-steps">
+                    <div class="loading-step active" id="step1">
+                        <span class="step-dot"></span>
+                        <span>Tracing route</span>
+                    </div>
+                    <div class="loading-step" id="step2">
+                        <span class="step-dot"></span>
+                        <span>Analyzing bottlenecks</span>
+                    </div>
+                    <div class="loading-step" id="step3">
+                        <span class="step-dot"></span>
+                        <span>Generating recommendations</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results -->
+        <section class="results-section hidden" id="resultsSection">
+
+            <!-- Health Score Banner -->
+            <div class="health-banner" id="healthBanner">
+                <div class="health-banner__score">
+                    <div class="health-ring" id="healthRing">
+                        <svg viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="52" class="health-ring__bg"/>
+                            <circle cx="60" cy="60" r="52" class="health-ring__fill" id="healthCircle"/>
+                        </svg>
+                        <span class="health-ring__value" id="healthValue">--</span>
+                    </div>
+                    <div class="health-banner__label">
+                        <span class="health-status" id="healthStatus">--</span>
+                        <span class="health-latency" id="healthLatency">Total: --ms</span>
+                    </div>
+                </div>
+                <div class="health-banner__summary" id="healthSummary">
+                    Waiting for analysis...
+                </div>
+            </div>
+
+            <!-- Network Path Visualization -->
+            <div class="card" id="pathCard">
+                <div class="card__header">
+                    <h2 class="card__title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        Network Path
+                    </h2>
+                    <span class="card__badge" id="hopCount">-- hops</span>
+                </div>
+                <div class="path-visualization" id="pathViz">
+                    <!-- SVG path drawn by JS -->
+                </div>
+            </div>
+
+            <!-- Two Column: Bottleneck + Recommendations -->
+            <div class="grid-2">
+                <!-- Bottleneck Card -->
+                <div class="card bottleneck-card" id="bottleneckCard">
+                    <div class="card__header">
+                        <h2 class="card__title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                            Bottleneck Detected
+                        </h2>
+                    </div>
+                    <div class="bottleneck-content" id="bottleneckContent">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+
+                <!-- Recommendations Card -->
+                <div class="card recommendations-card" id="recsCard">
+                    <div class="card__header">
+                        <h2 class="card__title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                            Recommendations
+                        </h2>
+                        <span class="card__badge card__badge--action" id="fixableBadge">Can Fix</span>
+                    </div>
+                    <div class="recs-content" id="recsContent">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hop Details Table -->
+            <div class="card" id="hopsCard">
+                <div class="card__header">
+                    <h2 class="card__title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+                        Hop-by-Hop Details
+                    </h2>
+                </div>
+                <div class="table-wrapper">
+                    <table class="hops-table" id="hopsTable">
+                        <thead>
+                            <tr>
+                                <th>Hop</th>
+                                <th>IP Address</th>
+                                <th>Segment</th>
+                                <th>Avg (ms)</th>
+                                <th>Min (ms)</th>
+                                <th>Max (ms)</th>
+                                <th>Jitter</th>
+                                <th>Loss</th>
+                                <th>Delta</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hopsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Extended Diagnostics: Wi-Fi + DNS -->
+            <div class="grid-2" style="margin-top: 1.5rem;">
+                <!-- Wi-Fi Diagnostics Card -->
+                <div class="card" id="wifiCard">
+                    <div class="card__header">
+                        <h2 class="card__title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                            Wi-Fi Diagnostics
+                        </h2>
+                        <span class="card__badge" id="wifiBandBadge">--</span>
+                    </div>
+                    <div id="wifiContent">
+                        <p style="color: var(--text-muted); text-align: center;">Scanning...</p>
+                    </div>
+                </div>
+
+                <!-- DNS Comparison Card -->
+                <div class="card" id="dnsCard">
+                    <div class="card__header">
+                        <h2 class="card__title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            DNS Speed Comparison
+                        </h2>
+                        <span class="card__badge" id="dnsFastestBadge">--</span>
+                    </div>
+                    <div id="dnsContent">
+                        <p style="color: var(--text-muted); text-align: center;">Comparing providers...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error State -->
+        <section class="error-section hidden" id="errorSection">
+            <div class="error-card">
+                <div class="error-icon">⚠️</div>
+                <h2>Analysis Failed</h2>
+                <p id="errorMessage">An unexpected error occurred.</p>
+                <button class="search-bar__btn" onclick="resetUI()">Try Again</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>NetPulse v1.0 — Detect · Diagnose · Recommend</p>
+    </footer>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/visualization.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
